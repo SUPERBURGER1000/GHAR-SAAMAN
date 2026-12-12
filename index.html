@@ -51,6 +51,12 @@ input,select{width:100%;font:400 20px inherit;font-family:inherit;padding:12px;m
 video{width:100%;border-radius:12px;background:#000;max-height:240px;object-fit:cover}
 .note{font-size:17px;color:var(--mute);margin:6px 0}
 .gap{display:grid;gap:10px;margin-top:16px}
+.top{display:flex;gap:12px;align-items:center}.grow{flex:1;min-width:0}
+.thumb{width:72px;height:72px;object-fit:cover;border-radius:12px;border:1px solid var(--line);flex:none}
+.photo{display:grid;gap:10px}.photo img{width:100%;max-height:220px;object-fit:cover;border-radius:12px}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:52px;height:52px;border-radius:12px;border:2px solid var(--pri);background:transparent;color:var(--pri);font:700 28px/1 inherit;font-family:inherit;cursor:pointer}
+.stepper output{min-width:44px;text-align:center;font-weight:700;font-size:24px}
 a.btn{display:block;text-align:center;text-decoration:none}
 .sitem{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:21px}
 .sitem button{flex:none;border:2px solid var(--line);background:transparent;color:var(--bad);border-radius:10px;min-width:48px;min-height:48px;font-size:20px;cursor:pointer}
@@ -76,13 +82,12 @@ textarea{width:100%;font:400 18px inherit;font-family:inherit;padding:10px;borde
 
 <dialog id="dlg">
   <h2 id="dt" style="margin-top:0"></h2>
-  <button class="btn alt" id="scan"></button>
-  <video id="vid" playsinline muted hidden></video>
-  <p class="note" id="scanmsg"></p>
-  <label for="f-code" id="t-code"></label><input id="f-code" inputmode="numeric" autocomplete="off">
+  <input id="f-photo" type="file" accept="image/*" capture="environment" hidden>
+  <div class="photo"><img id="pimg" alt="" hidden><button class="btn alt" id="pbtn"></button><button class="btn del" id="prm" hidden></button></div>
   <label for="f-name" id="t-name"></label><input id="f-name" autocomplete="off">
   <label for="f-cat" id="t-cat"></label><select id="f-cat"></select>
   <label for="f-exp" id="t-exp"></label><input id="f-exp" type="date">
+  <label id="t-qty"></label><div class="stepper"><button id="q-m" type="button" aria-label="-">−</button><output id="q-v">1</output><button id="q-p" type="button" aria-label="+">+</button></div>
   <p class="note" id="err" style="color:var(--bad)"></p>
   <div class="gap"><button class="btn" id="save"></button><button class="btn alt" id="cancel"></button></div>
 </dialog>
@@ -105,13 +110,13 @@ textarea{width:100%;font:400 18px inherit;font-family:inherit;padding:10px;borde
 
 <script>
 const T={
-en:{title:'My Items',shop:'Shopping list',sin:'Add to the list',sadd:'Add',sauto:'Add expired and expiring items',share:'Share list',wa:'Send on WhatsApp',copy:'Copy list',copied:'Copied. You can paste it anywhere.',close:'Close',sempty:'The list is empty.',shead:'Shopping list:',snone:'No new items to add.',sadded:n=>n+(n===1?' item added.':' items added.'),cshop:'Remove and add to shopping list',manual:'Couldn’t copy automatically. Please copy the text below.',sdel:'Remove from list',add:'+ Add item',all:'All',scan:'Scan barcode',stop:'Stop scanning',code:'Barcode (optional)',name:'Product name',cat:'Type',exp:'Expiry date',save:'Save item',cancel:'Cancel',remove:'Remove',
+en:{title:'My Items',photo:'Take photo',retake:'Retake photo',rmphoto:'Remove photo',qty:'How many',less:'One less',more:'One more',shop:'Shopping list',sin:'Add to the list',sadd:'Add',sauto:'Add expired and expiring items',share:'Share list',wa:'Send on WhatsApp',copy:'Copy list',copied:'Copied. You can paste it anywhere.',close:'Close',sempty:'The list is empty.',shead:'Shopping list:',snone:'No new items to add.',sadded:n=>n+(n===1?' item added.':' items added.'),cshop:'Remove and add to shopping list',manual:'Couldn’t copy automatically. Please copy the text below.',sdel:'Remove from list',add:'+ Add item',all:'All',scan:'Scan barcode',stop:'Stop scanning',code:'Barcode (optional)',name:'Product name',cat:'Type',exp:'Expiry date',save:'Save item',cancel:'Cancel',remove:'Remove',
  empty:'Nothing here yet. Tap “Add item” to begin.',dt:'Add an item',needName:'Please type the product name.',needDate:'Please choose an expiry date.',
  expired:'Expired',today:'Expires today',left:n=>n+(n===1?' day left':' days left'),exp_on:'Expires',
  ct:'Remove this item?',cn:n=>n+' will be deleted from your list.',yes:'Yes, remove',no:'No, keep it',
  scanning:'Point the camera at the barcode.',found:'Barcode found. Please check the name below.',known:'Recognised from before.',nocam:'Camera scanning isn’t available here. Please type the item instead.',
  cats:{food:'Food',medicine:'Medicine',toiletries:'Toiletries',household:'Household',other:'Other'}},
-hi:{title:'मेरा सामान',shop:'ख़रीदारी की सूची',sin:'सूची में जोड़ें',sadd:'जोड़ें',sauto:'एक्सपायर हुए और जल्दी एक्सपायर होने वाले जोड़ें',share:'सूची शेयर करें',wa:'WhatsApp पर भेजें',copy:'सूची कॉपी करें',copied:'कॉपी हो गया। इसे कहीं भी चिपका सकते हैं।',close:'बंद करें',sempty:'सूची ख़ाली है।',shead:'ख़रीदारी की सूची:',snone:'जोड़ने के लिए कोई नया सामान नहीं है।',sadded:n=>n+' सामान जोड़ा गया।',cshop:'हटाएँ और ख़रीदारी की सूची में जोड़ें',manual:'अपने-आप कॉपी नहीं हुआ। कृपया नीचे का लिखा हुआ ख़ुद कॉपी करें।',sdel:'सूची से हटाएँ',add:'+ सामान जोड़ें',all:'सब',scan:'बारकोड स्कैन करें',stop:'स्कैन बंद करें',code:'बारकोड (ज़रूरी नहीं)',name:'सामान का नाम',cat:'प्रकार',exp:'एक्सपायरी की तारीख़',save:'सामान सहेजें',cancel:'रद्द करें',remove:'हटाएँ',
+hi:{title:'मेरा सामान',photo:'फ़ोटो खींचें',retake:'दोबारा फ़ोटो खींचें',rmphoto:'फ़ोटो हटाएँ',qty:'कितने हैं',less:'एक कम',more:'एक ज़्यादा',shop:'ख़रीदारी की सूची',sin:'सूची में जोड़ें',sadd:'जोड़ें',sauto:'एक्सपायर हुए और जल्दी एक्सपायर होने वाले जोड़ें',share:'सूची शेयर करें',wa:'WhatsApp पर भेजें',copy:'सूची कॉपी करें',copied:'कॉपी हो गया। इसे कहीं भी चिपका सकते हैं।',close:'बंद करें',sempty:'सूची ख़ाली है।',shead:'ख़रीदारी की सूची:',snone:'जोड़ने के लिए कोई नया सामान नहीं है।',sadded:n=>n+' सामान जोड़ा गया।',cshop:'हटाएँ और ख़रीदारी की सूची में जोड़ें',manual:'अपने-आप कॉपी नहीं हुआ। कृपया नीचे का लिखा हुआ ख़ुद कॉपी करें।',sdel:'सूची से हटाएँ',add:'+ सामान जोड़ें',all:'सब',scan:'बारकोड स्कैन करें',stop:'स्कैन बंद करें',code:'बारकोड (ज़रूरी नहीं)',name:'सामान का नाम',cat:'प्रकार',exp:'एक्सपायरी की तारीख़',save:'सामान सहेजें',cancel:'रद्द करें',remove:'हटाएँ',
  empty:'अभी कुछ नहीं है। शुरू करने के लिए “सामान जोड़ें” दबाएँ।',dt:'सामान जोड़ें',needName:'कृपया सामान का नाम लिखें।',needDate:'कृपया एक्सपायरी की तारीख़ चुनें।',
  expired:'एक्सपायर हो गया',today:'आज एक्सपायर होगा',left:n=>n+' दिन बाकी',exp_on:'एक्सपायरी',
  ct:'यह सामान हटाएँ?',cn:n=>n+' आपकी सूची से हटा दिया जाएगा।',yes:'हाँ, हटाएँ',no:'नहीं, रहने दें',
@@ -119,10 +124,10 @@ hi:{title:'मेरा सामान',shop:'ख़रीदारी की �
  cats:{food:'खाने का सामान',medicine:'दवाई',toiletries:'नहाने-धोने का सामान',household:'घर का सामान',other:'अन्य'}}
 };
 const $=id=>document.getElementById(id);
-let lang='hi',items=[],known={},filter='all',stream=null,timer=null,pendingId=null;
+let lang='hi',items=[],filter='all',pendingId=null,photo='',qty=1;
 function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-items=load('items',[]);known=load('known',{});lang=load('lang','hi');
+items=load('items',[]).map(i=>Object.assign({qty:1},i));lang=load('lang','hi');
 const t=()=>T[lang];
 function days(iso){const a=new Date(iso+'T00:00:00'),b=new Date();b.setHours(0,0,0,0);return Math.round((a-b)/864e5)}
 function fmt(iso){try{return new Date(iso+'T00:00:00').toLocaleDateString(lang==='hi'?'hi-IN':'en-GB',{day:'numeric',month:'short',year:'numeric'})}catch(e){return iso}}
@@ -136,39 +141,39 @@ function render(){
   $('list').innerHTML=shown.length?shown.map(i=>{
     const d=days(i.exp),cls=d<0?'bad':d<=7?'warn':'ok';
     const txt=d<0?L.expired:d===0?L.today:L.left(d);
-    return `<article class="item ${cls}"><h2>${esc(i.name)}</h2><div class="meta">${L.cats[i.cat]} · ${L.exp_on}: ${fmt(i.exp)}</div>
-    <div class="row"><span class="badge">${txt}</span><button class="btn del" data-id="${i.id}">${L.remove}</button></div></article>`}).join(''):`<p class="empty">${L.empty}</p>`;
+    return `<article class="item ${cls}"><div class="top">${i.photo?`<img class="thumb" src="${i.photo}" alt="">`:''}<div class="grow"><h2>${esc(i.name)}</h2><div class="meta">${L.cats[i.cat]} · ${L.exp_on}: ${fmt(i.exp)}</div></div></div>
+    <div class="row"><span class="badge">${txt}</span><div class="stepper"><button data-q="${i.id}:-1" aria-label="${L.less}">−</button><output>${i.qty||1}</output><button data-q="${i.id}:1" aria-label="${L.more}">+</button></div></div>
+    <div class="row"><button class="btn del" data-id="${i.id}">${L.remove}</button></div></article>`}).join(''):`<p class="empty">${L.empty}</p>`;
 }
 $('chips').onclick=e=>{const b=e.target.closest('[data-k]');if(b){filter=b.dataset.k;render()}};
 $('l-hi').onclick=()=>{lang='hi';store('lang',lang);render();dlgText()};
 $('l-en').onclick=()=>{lang='en';store('lang',lang);render();dlgText()};
-function dlgText(){const L=t();$('dt').textContent=L.dt;$('scan').textContent=stream?L.stop:L.scan;$('t-code').textContent=L.code;$('t-name').textContent=L.name;$('t-cat').textContent=L.cat;$('t-exp').textContent=L.exp;$('save').textContent=L.save;$('cancel').textContent=L.cancel;
+function dlgText(){const L=t();$('dt').textContent=L.dt;$('pbtn').textContent=photo?L.retake:L.photo;$('prm').textContent=L.rmphoto;$('t-qty').textContent=L.qty;$('t-name').textContent=L.name;$('t-cat').textContent=L.cat;$('t-exp').textContent=L.exp;$('save').textContent=L.save;$('cancel').textContent=L.cancel;
   const v=$('f-cat').value;$('f-cat').innerHTML=Object.entries(L.cats).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');$('f-cat').value=v||'food';
   $('cyes').textContent=L.yes;$('cshop').textContent=L.cshop;$('cno').textContent=L.no;$('ct').textContent=L.ct}
-$('add').onclick=()=>{['f-code','f-name','f-exp'].forEach(i=>$(i).value='');$('f-cat').value='food';$('err').textContent='';$('scanmsg').textContent='';dlgText();$('dlg').showModal()};
-function stopScan(){clearInterval(timer);timer=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('vid').hidden=true;dlgText()}
-$('cancel').onclick=()=>{stopScan();$('dlg').close()};
-$('dlg').addEventListener('close',stopScan);
-$('scan').onclick=async()=>{
-  if(stream){stopScan();return}
-  const L=t();
-  if(!('BarcodeDetector' in window)||!navigator.mediaDevices){$('scanmsg').textContent=L.nocam;return}
-  try{
-    const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','qr_code']});
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
-    const v=$('vid');v.srcObject=stream;v.hidden=false;await v.play();dlgText();$('scanmsg').textContent=L.scanning;
-    timer=setInterval(async()=>{try{const r=await det.detect(v);if(r.length){const c=r[0].rawValue;$('f-code').value=c;stopScan();
-      const k=known[c];if(k){$('f-name').value=k.name;$('f-cat').value=k.cat;$('scanmsg').textContent=t().known}else{$('scanmsg').textContent=t().found;$('f-name').focus()}}}catch(e){}},400);
-  }catch(e){stopScan();$('scanmsg').textContent=L.nocam}
-};
+$('add').onclick=()=>{['f-name','f-exp'].forEach(i=>$(i).value='');$('f-cat').value='food';$('err').textContent='';photo='';setQty(1);dlgText();setPhoto();$('dlg').showModal()};
+function setPhoto(){$('pimg').hidden=!photo;if(photo)$('pimg').src=photo;$('prm').hidden=!photo;$('pbtn').textContent=photo?t().retake:t().photo}
+function setQty(n){qty=Math.max(1,Math.min(99,n));$('q-v').textContent=qty}
+function shrink(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,240/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.7))};im.onerror=()=>res('');im.src=r.result};r.onerror=()=>res('');r.readAsDataURL(file)})}
+$('cancel').onclick=()=>$('dlg').close();
+$('pbtn').onclick=()=>$('f-photo').click();
+$('f-photo').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(f){photo=await shrink(f);setPhoto()}e.target.value=''};
+$('prm').onclick=()=>{photo='';setPhoto()};
+$('q-m').onclick=()=>setQty(qty-1);$('q-p').onclick=()=>setQty(qty+1);
 $('save').onclick=()=>{
-  const L=t(),name=$('f-name').value.trim(),exp=$('f-exp').value,code=$('f-code').value.trim(),cat=$('f-cat').value;
+  const L=t(),name=$('f-name').value.trim(),exp=$('f-exp').value,cat=$('f-cat').value;
   if(!name){$('err').textContent=L.needName;return}
   if(!exp){$('err').textContent=L.needDate;return}
-  items.push({id:Date.now().toString(36),name,cat,exp,code});store('items',items);
-  if(code){known[code]={name,cat};store('known',known)}
-  stopScan();$('dlg').close();render()};
-$('list').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;pendingId=b.dataset.id;const i=items.find(x=>x.id===pendingId);dlgText();$('cn').textContent=t().cn(i.name);$('cdlg').showModal()};
+  items.push({id:Date.now().toString(36),name,cat,exp,qty,photo});store('items',items);
+  $('dlg').close();render()};
+function askRemove(id){const i=items.find(x=>x.id===id);if(!i)return;pendingId=id;dlgText();$('cn').textContent=t().cn(i.name);$('cdlg').showModal()}
+$('list').onclick=e=>{
+  const d=e.target.closest('[data-id]');if(d){askRemove(d.dataset.id);return}
+  const q=e.target.closest('[data-q]');if(!q)return;
+  const [id,step]=q.dataset.q.split(':');const i=items.find(x=>x.id===id);if(!i)return;
+  const n=(i.qty||1)+(+step);
+  if(n<1){askRemove(id);return}
+  i.qty=Math.min(99,n);store('items',items);render()};
 $('cyes').onclick=()=>{items=items.filter(x=>x.id!==pendingId);store('items',items);$('cdlg').close();render()};
 $('cno').onclick=()=>$('cdlg').close();
 
